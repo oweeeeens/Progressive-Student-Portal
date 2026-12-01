@@ -16,13 +16,23 @@ const rateLimits = require('../config/rateLimits');
 
 const router = express.Router();
 
-// Slows down password-guessing. The ceiling defaults to 10 attempts per IP
-// per 15 minutes and can only be raised by setting LOGIN_RATE_LIMIT_MAX on
-// the machine running the server — see config/rateLimits.js for why, and
-// DEPLOYMENT.md for why that variable must not exist on a deployment.
+// Slows down password-guessing. The ceiling defaults to 10 FAILED attempts
+// per IP per 15 minutes and can only be raised by setting
+// LOGIN_RATE_LIMIT_MAX on the machine running the server — see
+// config/rateLimits.js for why, and DEPLOYMENT.md for why that variable must
+// not exist on a deployment.
+//
+// Only failed logins count (skipSuccessfulRequests: any response below 400
+// is not counted). It used to count every attempt, so a demo that signed in
+// as several accounts in a row locked the presenter out after ten logins
+// without a single wrong password. Guessing is still slowed exactly as much:
+// every wrong password counts, and once the ceiling is reached even the
+// right password is refused until the window passes.
+// test/integration/loginLimit.test.js pins both halves.
 const loginLimiter = rateLimit({
   windowMs: rateLimits.login.windowMs,
   max: rateLimits.login.max,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many login attempts. Please try again later.' },

@@ -1,7 +1,8 @@
 const { positiveIntFromEnv } = require('../utils/envNumber');
 // How hard the auth endpoints push back, in one place.
 //
-// The login limiter exists to slow password guessing, and on a deployment it
+// The login limiter exists to slow password guessing (it counts only FAILED
+// attempts — see routes/authRoutes.js), and on a deployment it
 // must stay strict. But the same ten-attempts-per-fifteen-minutes ceiling
 // also stops anyone driving the app from a script — the seed that signs in
 // as nine staff accounts in a row, or a browser pass over every screen as
