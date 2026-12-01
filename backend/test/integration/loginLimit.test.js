@@ -17,6 +17,9 @@
 // and dotenv never overrides a variable that is already set.
 process.env.LOGIN_RATE_LIMIT_MAX = '10';
 process.env.LOGIN_RATE_LIMIT_WINDOW_MINUTES = '15';
+// As on Railway: the app runs behind a proxy, so every request arrives from
+// the proxy's address and the client's own IP is in X-Real-IP.
+process.env.TRUST_PROXY = 'true';
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -64,4 +67,25 @@ test('ten wrong passwords block the connection, even for the right password', as
   const blocked = await api.post('/api/auth/login', { body: { email: user.email, password: FIXTURE_PASSWORD } });
   assert.equal(blocked.status, 429);
   assert.match(blocked.body.error, /Too many login attempts/);
+});
+
+// Behind Railway's proxy, req.ip is one of a handful of proxy addresses, so
+// keying on it put the whole school on a few shared counters: one person's
+// wrong passwords (and, before, everyone's correct logins) locked out others.
+// The limiter keys on X-Real-IP, which Railway's edge sets to the client's IP.
+async function login(realIp, password) {
+  const response = await fetch(`${server.baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Real-IP': realIp },
+    body: JSON.stringify({ email: user.email, password }),
+  });
+  return response.status;
+}
+
+test('behind the proxy, each client IP has its own counter', async () => {
+  for (let i = 1; i <= 10; i += 1) {
+    assert.equal(await login('203.0.113.7', 'wrong-password'), 401, `wrong attempt #${i}`);
+  }
+  assert.equal(await login('203.0.113.7', FIXTURE_PASSWORD), 429, 'the guessing client is blocked');
+  assert.equal(await login('203.0.113.8', FIXTURE_PASSWORD), 200, 'another client is not');
 });

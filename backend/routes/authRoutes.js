@@ -13,6 +13,7 @@ const {
 const { requireAuth } = require('../middleware/authMiddleware');
 const { requireRole } = require('../middleware/roleMiddleware');
 const rateLimits = require('../config/rateLimits');
+const { rateLimitKey } = require('../utils/clientIp');
 
 const router = express.Router();
 
@@ -33,6 +34,8 @@ const loginLimiter = rateLimit({
   windowMs: rateLimits.login.windowMs,
   max: rateLimits.login.max,
   skipSuccessfulRequests: true,
+  // Count per visitor, not per Railway proxy address — see utils/clientIp.js.
+  keyGenerator: rateLimitKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many login attempts. Please try again later.' },
@@ -44,6 +47,7 @@ const loginLimiter = rateLimit({
 const forgotPasswordLimiter = rateLimit({
   windowMs: rateLimits.forgotPassword.windowMs,
   max: rateLimits.forgotPassword.max,
+  keyGenerator: rateLimitKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many password reset requests. Please try again later.' },
