@@ -22,7 +22,9 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true
 const { startEmbeddedPostgres, stopEmbeddedPostgres } = require('../config/embeddedPostgres');
 
 function runMigrations() {
-  const cli = require.resolve('node-pg-migrate/bin/node-pg-migrate.js');
+  // The package's export map hides its bin/ folder from require.resolve, so
+  // the CLI is found by its path inside node_modules.
+  const cli = path.join(__dirname, '..', 'node_modules', 'node-pg-migrate', 'bin', 'node-pg-migrate.js');
   const result = spawnSync(process.execPath, [cli, 'up'], {
     cwd: path.join(__dirname, '..'),
     env: process.env,
@@ -73,7 +75,12 @@ async function main() {
   console.log('\nSetup complete. Start the portal with START.bat (or: npm start).');
 }
 
-main().catch((error) => {
-  console.error(`\nSetup failed: ${error.message}`);
-  process.exitCode = 1;
-});
+main().then(
+  () => process.exit(0),
+  (error) => {
+    console.error(`\nSetup failed: ${error.message}`);
+    // An explicit exit code, so "SETUP (run once).bat" can tell failure
+    // from success.
+    process.exit(1);
+  }
+);
