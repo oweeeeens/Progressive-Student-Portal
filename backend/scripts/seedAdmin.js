@@ -22,8 +22,11 @@ async function seedAdmin() {
     return;
   }
 
-  await userModel.createUser({ email, password, fullName, role: 'admin' });
-  console.log(`Created admin account for ${email}.`);
+  // A new installation's default password is written in the setup guides,
+  // so it must not stay in use: the first sign-in forces a change, like
+  // every other new account.
+  await userModel.createUser({ email, password, fullName, role: 'admin', mustChangePassword: true });
+  console.log(`Created admin account for ${email}. It must change its password at the first sign-in.`);
 }
 
 seedAdmin()

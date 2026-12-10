@@ -10,6 +10,7 @@
     "migrate:down": "node-pg-migrate down",
     "migrate:create": "node-pg-migrate create -j sql --",
     "seed:admin": "node scripts/seedAdmin.js",
+    "setup:fresh": "node scripts/setupFreshInstall.js",
     "reset:password": "node scripts/resetPassword.js",
     "check:email": "node scripts/checkEmail.js",
     "apply:teaching": "node scripts/applyTeacherOverrides.js",
